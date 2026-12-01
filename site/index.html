@@ -23,9 +23,10 @@
   .dot { width:12px; height:12px; border-radius:50%; background:var(--muted); flex:none; }
   .dot.success { background:var(--accent); } .dot.failure { background:var(--bad); } .dot.running { background:var(--warn); }
   svg { width:100%; height:auto; display:block; }
+  .pipeline { max-width:340px; margin:0 auto; }
   .stage rect { fill:var(--card); stroke:var(--line); stroke-width:2; }
-  .stage text { fill:var(--fg); font:600 13px system-ui,sans-serif; }
-  .stage .sub { fill:var(--muted); font-weight:400; font-size:11px; }
+  .stage text { fill:var(--fg); font:600 16px system-ui,sans-serif; }
+  .stage .sub { fill:var(--muted); font-weight:400; font-size:13px; }
   .stage { animation:lit 9s infinite; }
   .stage:nth-of-type(2){animation-delay:1.5s} .stage:nth-of-type(3){animation-delay:3s}
   .stage:nth-of-type(4){animation-delay:4.5s} .stage:nth-of-type(5){animation-delay:6s} .stage:nth-of-type(6){animation-delay:7.5s}
@@ -61,18 +62,18 @@
   </div>
 
   <div class="card">
-    <svg viewBox="0 0 900 150" role="img" aria-label="Pipeline: ansible-lint, create, converge, idempotence, verify, destroy">
-      <path class="flow" d="M130 75 H770"/>
-      <g class="stage"><rect x="10" y="40" width="120" height="70" rx="10"/><text x="70" y="70" text-anchor="middle">ansible-lint</text><text class="sub" x="70" y="90" text-anchor="middle">production profile</text></g>
-      <g class="stage"><rect x="160" y="40" width="120" height="70" rx="10"/><text x="220" y="70" text-anchor="middle">create</text><text class="sub" x="220" y="90" text-anchor="middle">Ubuntu 24.04 + systemd</text></g>
-      <g class="stage"><rect x="310" y="40" width="120" height="70" rx="10"/><text x="370" y="70" text-anchor="middle">converge</text><text class="sub" x="370" y="90" text-anchor="middle">apply the role</text></g>
-      <g class="stage"><rect x="460" y="40" width="120" height="70" rx="10"/><text x="520" y="70" text-anchor="middle">idempotence</text><text class="sub" x="520" y="90" text-anchor="middle">2nd run: changed=0</text></g>
-      <g class="stage"><rect x="610" y="40" width="120" height="70" rx="10"/><text x="670" y="70" text-anchor="middle">verify</text><text class="sub" x="670" y="90" text-anchor="middle">/healthz + headers</text></g>
-      <g class="stage"><rect x="760" y="40" width="120" height="70" rx="10"/><text x="820" y="70" text-anchor="middle">destroy</text><text class="sub" x="820" y="90" text-anchor="middle">remove container</text></g>
+    <svg class="pipeline" viewBox="0 0 320 424" role="img" aria-label="Pipeline: ansible-lint, create, converge, idempotence, verify, destroy">
+      <path class="flow" d="M160 64 V360"/>
+      <g class="stage"><rect x="10" y="10" width="300" height="54" rx="10"/><text x="160" y="33" text-anchor="middle">ansible-lint</text><text class="sub" x="160" y="52" text-anchor="middle">production profile</text></g>
+      <g class="stage"><rect x="10" y="80" width="300" height="54" rx="10"/><text x="160" y="103" text-anchor="middle">create</text><text class="sub" x="160" y="122" text-anchor="middle">Ubuntu 24.04 + systemd</text></g>
+      <g class="stage"><rect x="10" y="150" width="300" height="54" rx="10"/><text x="160" y="173" text-anchor="middle">converge</text><text class="sub" x="160" y="192" text-anchor="middle">apply the role</text></g>
+      <g class="stage"><rect x="10" y="220" width="300" height="54" rx="10"/><text x="160" y="243" text-anchor="middle">idempotence</text><text class="sub" x="160" y="262" text-anchor="middle">2nd run: changed=0</text></g>
+      <g class="stage"><rect x="10" y="290" width="300" height="54" rx="10"/><text x="160" y="313" text-anchor="middle">verify</text><text class="sub" x="160" y="332" text-anchor="middle">/healthz, 404, 405 + headers</text></g>
+      <g class="stage"><rect x="10" y="360" width="300" height="54" rx="10"/><text x="160" y="383" text-anchor="middle">destroy</text><text class="sub" x="160" y="402" text-anchor="middle">remove container</text></g>
     </svg>
   </div>
 
-  <h3>Real output from CI run <a href="https://github.com/reyalejandro/ansible-nginx-endurecido/actions/runs/46748358281">#46748358281</a> (1 Dec 2026)</h3>
+  <h3>Real output from CI run <a href="https://github.com/reyalejandro/ansible-nginx-endurecido/actions/runs/46751868589">#46751868589</a> (1 Dec 2026)</h3>
   <p class="lead">Condensed excerpt of the Molecule log (one line per task, results as reported). Task names are in Spanish, as in the code. Full log: build artifact <code>molecule-log</code>.</p>
 <pre><code>INFO     default ➜ idempotence: Executing
 TASK [nginx_endurecido : Instalar nginx]                ok
@@ -91,8 +92,20 @@ TASK [Las cabeceras de seguridad están presentes con el valor esperado]
   ok (item=content_security_policy: default-src 'none'; frame-ancestors 'none')
   ok (item=permissions_policy: camera=(), microphone=(), geolocation=())
 TASK [POST /healthz se rechaza con 405]                 ok
-TASK [El 405 también lleva las cabeceras de seguridad]  ok
-nginx-endurecido-ubuntu2404 : ok=6    changed=0    unreachable=0   failed=0
+TASK [El 405 también lleva Server sin versión y las cinco cabeceras ...]
+  ok (item=x_content_type_options: nosniff)
+  ok (item=x_frame_options: DENY)
+  ok (item=referrer_policy: no-referrer)
+  ok (item=content_security_policy: default-src 'none'; frame-ancestors 'none')
+  ok (item=permissions_policy: camera=(), microphone=(), geolocation=())
+TASK [GET a una ruta inexistente responde 404]          ok
+TASK [El 404 también lleva Server sin versión y las cinco cabeceras]
+  ok (item=x_content_type_options: nosniff)
+  ok (item=x_frame_options: DENY)
+  ok (item=referrer_policy: no-referrer)
+  ok (item=content_security_policy: default-src 'none'; frame-ancestors 'none')
+  ok (item=permissions_policy: camera=(), microphone=(), geolocation=())
+nginx-endurecido-ubuntu2404 : ok=8    changed=0    unreachable=0   failed=0
 INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code></pre>
 </section>
 
@@ -119,7 +132,7 @@ INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code>
   </table></div>
 
   <h3>Architecture</h3>
-  <p><code>git push</code> → GitHub Actions job <strong>ansible-lint</strong> → job <strong>molecule test</strong>: <code>dependency → destroy → syntax → create → converge → idempotence → verify → destroy</code>. The test machine is <code>geerlingguy/docker-ubuntu2404-ansible</code> pinned by digest, booted with systemd. <code>verify.yml</code> uses <code>ansible.builtin.uri</code> inside the container. The full Molecule log is uploaded as a build artifact. This page is deployed by a separate workflow to GitHub Pages.</p>
+  <p><code>git push</code> → GitHub Actions job <strong>ansible-lint</strong> → job <strong>molecule test</strong> (plus an independent <strong>quickstart-ubuntu</strong> job that checks the documented install on Ubuntu 24.04): <code>dependency → destroy → syntax → create → converge → idempotence → verify → destroy</code>. The test machine is <code>geerlingguy/docker-ubuntu2404-ansible</code> pinned by digest, booted with systemd. <code>verify.yml</code> uses <code>ansible.builtin.uri</code> inside the container. The full Molecule log is uploaded as a build artifact. This page is deployed by a separate workflow to GitHub Pages.</p>
 
   <h3>Tools</h3>
   <div class="table-wrap"><table>
@@ -134,9 +147,12 @@ INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code>
     <tr><td>molecule-plugins[docker] 26.11.0 + Docker</td><td>Molecule driver and container engine</td><td>Boot a privileged Ubuntu 24.04 container with systemd</td><td>Fast, disposable test machines</td></tr>
     <tr><td>community.docker 5.4.1, ansible.posix 2.2.2</td><td>Ansible collections</td><td>Used by the Molecule docker driver</td><td>Manage Docker from Ansible</td></tr>
     <tr><td>ansible-lint 26.11.1</td><td>Linter for Ansible (includes yamllint)</td><td>Checks the role with the <code>production</code> profile</td><td>Catch bad practices before running</td></tr>
-    <tr><td>Python 3.13 + pip</td><td>Runtime and package installer</td><td>Install the pinned versions in <code>requirements.txt</code></td><td>Reproducible environment</td></tr>
-    <tr><td>GitHub Actions</td><td>CI/CD service</td><td><code>ci.yml</code> (lint, molecule) and <code>pages.yml</code></td><td>Test and publish on every push</td></tr>
+    <tr><td>Python 3.13 + pip + venv</td><td>Runtime, package installer, isolated environments</td><td>Install the pinned versions in <code>requirements.txt</code> into <code>.venv</code></td><td>Reproducible environment</td></tr>
+    <tr><td>deadsnakes PPA</td><td>Ubuntu package repository with newer Pythons</td><td>Provides <code>python3.13</code> on Ubuntu 24.04 / WSL2 (CI job <code>quickstart-ubuntu</code>)</td><td>Newer Python without compiling it</td></tr>
+    <tr><td>GitHub Actions</td><td>CI/CD service</td><td><code>ci.yml</code> (lint, molecule, quickstart-ubuntu) and <code>pages.yml</code></td><td>Test and publish on every push</td></tr>
     <tr><td>GitHub Pages</td><td>Free static hosting</td><td>Serves this page</td><td>Show the project without a server</td></tr>
+    <tr><td>HTML, CSS, JavaScript, SVG</td><td>Browser languages and vector graphics format</td><td>This single-file page: content, layout, the CSS-animated SVG pipeline (respects <code>prefers-reduced-motion</code>) and a short script for the live CI status</td><td>A light page that runs on any static host</td></tr>
+    <tr><td>GitHub REST API</td><td>GitHub's public HTTP API</td><td>The page calls <code>/repos/…/actions/workflows/ci.yml/runs</code> with <code>fetch</code>, no token, and shows the latest run on <code>main</code></td><td>Show the real CI state live; the badge remains if the API is unreachable</td></tr>
   </table></div>
 
   <h3>Methodologies and practices</h3>
@@ -144,7 +160,7 @@ INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code>
     <tr><th>Practice</th><th>How it is applied</th></tr>
     <tr><td>Infrastructure as Code</td><td>nginx config is a versioned template applied by Ansible, no manual steps.</td></tr>
     <tr><td>Declarative, idempotent config</td><td>Tasks describe end state; Molecule fails if a second run reports changes.</td></tr>
-    <tr><td>Infrastructure testing (TDD-style converge → verify)</td><td><code>verify.yml</code> states the expected behaviour and CI checks it on every change.</td></tr>
+    <tr><td>Automated infrastructure testing (converge → idempotence → verify)</td><td><code>verify.yml</code> states the expected behaviour (200 on <code>/healthz</code>, headers on 200, 404 and 405) and CI checks it on every change. Not TDD: the role and its tests landed in the same commit.</td></tr>
     <tr><td>Shift-left / DevSecOps</td><td>A missing header or exposed version breaks the build before reaching a server.</td></tr>
     <tr><td>Hardening, defence in depth</td><td>Several small layers: no version, headers, method limit, timeouts, body limit, no autoindex.</td></tr>
     <tr><td>Validate before apply</td><td><code>nginx -t</code> runs on the rendered file before it replaces the live one.</td></tr>
@@ -158,11 +174,14 @@ INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code>
   <h3>Run it yourself</h3>
   <p>Linux, macOS or WSL2 with Docker running and Python 3.13+. After cloning:</p>
 <pre><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; molecule test</code></pre>
+  <p>On Ubuntu 24.04 and WSL2's default distro, <code>python3</code> is 3.12 and ansible-core 2.22.1 needs 3.13. Install it from the deadsnakes PPA and use <code>python3.13</code> instead (the CI job <code>quickstart-ubuntu</code> runs this install on every push):</p>
+<pre><code>sudo add-apt-repository -y ppa:deadsnakes/ppa &amp;&amp; sudo apt-get install -y python3.13 python3.13-venv
+python3.13 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; molecule test</code></pre>
   <p>Source, full documentation (Spanish, with an English summary) and CI history: <a href="https://github.com/reyalejandro/ansible-nginx-endurecido">github.com/reyalejandro/ansible-nginx-endurecido</a>.</p>
 </section>
 </main>
 
-<footer>Alejandro Rey · MIT License · Built with plain HTML and CSS, no frameworks.</footer>
+<footer>Alejandro Rey · MIT License · Built with plain HTML, CSS and a short JavaScript snippet that reads the GitHub REST API; no frameworks.</footer>
 
 <script>
 (async () => {
