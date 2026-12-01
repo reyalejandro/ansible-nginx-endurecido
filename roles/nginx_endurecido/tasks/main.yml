@@ -1,0 +1,23 @@
+---
+- name: Instalar nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Escribir nginx.conf endurecido (validado con nginx -t antes de reemplazar)
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: nginx -t -c %s
+  notify: Recargar nginx
+
+- name: Asegurar que nginx esté iniciado y habilitado al arranque
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

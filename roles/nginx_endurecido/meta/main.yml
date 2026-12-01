@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: nginx_endurecido
+  namespace: reyalejandro
+  author: Alejandro Rey
+  description: Instala nginx endurecido (server_tokens off, cabeceras de seguridad, solo GET/HEAD) con un endpoint /healthz.
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - nginx
+    - hardening
+    - security
+    - web
+dependencies: []

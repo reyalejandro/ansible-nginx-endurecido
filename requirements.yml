@@ -1,0 +1,7 @@
+---
+# Colecciones que usa el driver docker de Molecule (versiones fijadas).
+collections:
+  - name: community.docker
+    version: "5.4.1"
+  - name: ansible.posix
+    version: "2.2.2"

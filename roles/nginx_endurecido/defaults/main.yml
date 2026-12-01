@@ -1,0 +1,16 @@
+---
+# Puerto y nombre del sitio que publica nginx.
+nginx_endurecido_listen_port: 80
+nginx_endurecido_server_name: "_"
+nginx_endurecido_root: /var/www/html
+
+# Tamaño máximo del cuerpo de una petición (corta subidas abusivas).
+nginx_endurecido_client_max_body_size: "1m"
+
+# Cabeceras de seguridad que se agregan a TODAS las respuestas (incluidos errores).
+nginx_endurecido_security_headers:
+  X-Content-Type-Options: "nosniff"
+  X-Frame-Options: "DENY"
+  Referrer-Policy: "no-referrer"
+  Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'"
+  Permissions-Policy: "camera=(), microphone=(), geolocation=()"

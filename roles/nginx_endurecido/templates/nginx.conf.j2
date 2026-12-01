@@ -1,0 +1,56 @@
+# {{ ansible_managed }}
+# Rutas absolutas: "nginx -t -c <archivo temporal>" resuelve includes relativos
+# contra la carpeta del archivo temporal, no contra /etc/nginx.
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log;
+include /etc/nginx/modules-enabled/*.conf;
+
+events {
+    worker_connections 768;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+    access_log /var/log/nginx/access.log;
+
+    # No anunciar la versión de nginx en la cabecera Server ni en páginas de error.
+    server_tokens off;
+
+    # Timeouts cortos y cuerpo limitado: mitigan clientes lentos (slowloris) y subidas abusivas.
+    client_body_timeout 10s;
+    client_header_timeout 10s;
+    keepalive_timeout 15s;
+    send_timeout 10s;
+    client_max_body_size {{ nginx_endurecido_client_max_body_size }};
+
+    server {
+        listen {{ nginx_endurecido_listen_port }} default_server;
+        server_name {{ nginx_endurecido_server_name }};
+        root {{ nginx_endurecido_root }};
+        index index.html index.nginx-debian.html;
+        autoindex off;
+
+{% for name, value in nginx_endurecido_security_headers.items() %}
+        add_header {{ name }} "{{ value }}" always;
+{% endfor %}
+
+        # Solo lectura: cualquier otro método recibe 405.
+        if ($request_method !~ ^(GET|HEAD)$) {
+            return 405;
+        }
+
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location / {
+            try_files $uri $uri/ =404;
+        }
+    }
+}
