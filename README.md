@@ -17,12 +17,13 @@ Un nginx recién instalado responde bien, pero anuncia su versión, no manda cab
 flowchart LR
     A[git push] --> B[GitHub Actions]
     B --> C[ansible-lint<br/>perfil production]
+    B --> Q[quickstart-ubuntu<br/>python3.13 de deadsnakes<br/>+ pip install]
     C --> M
     subgraph M [molecule test]
       direction LR
       D1[create<br/>contenedor Ubuntu 24.04<br/>con systemd] --> D2[converge<br/>aplica el rol]
       D2 --> D3[idempotence<br/>segunda pasada: changed=0]
-      D3 --> D4[verify<br/>uri contra /healthz<br/>y cabeceras]
+      D3 --> D4[verify<br/>uri: /healthz, 404, 405<br/>y cabeceras]
       D4 --> D5[destroy]
     end
 ```
@@ -56,8 +57,10 @@ Variables (todas con prefijo del rol, en `defaults/main.yml`): `nginx_endurecido
    - `GET /healthz` responde `200` con cuerpo `ok`;
    - la cabecera `Server` es exactamente `nginx`;
    - las cinco cabeceras de seguridad están con el valor esperado (escrito en la prueba, no leído del rol, para que un cambio accidental en los defaults rompa el CI);
-   - `POST /healthz` devuelve `405` y también lleva las cabeceras.
-4. El log completo de Molecule se sube como artefacto `molecule-log` en cada corrida.
+   - `POST /healthz` devuelve `405` con `Server: nginx` y las cinco cabeceras con su valor;
+   - `GET /no-existe` devuelve `404` con `Server: nginx` y las cinco cabeceras con su valor.
+4. **`quickstart-ubuntu`** reproduce en un runner Ubuntu 24.04 (cuyo `python3` es 3.12) la instalación del inicio rápido: instala `python3.13` desde el PPA deadsnakes, crea el venv, instala `requirements.txt` y comprueba que `ansible`, `molecule` y `ansible-lint` arrancan. No repite `molecule test`, que ya corre en el job anterior.
+5. El log completo de Molecule se sube como artefacto `molecule-log` en cada corrida.
 
 La imagen de prueba es `geerlingguy/docker-ubuntu2404-ansible` fijada por digest `sha256:3456f49e…`, y las versiones de Python también están fijadas en `requirements.txt` (ansible-core 2.22.1, ansible-lint 26.11.1, molecule 26.11.1, molecule-plugins[docker] 26.11.0).
 
@@ -68,6 +71,15 @@ Necesitás Linux, macOS o WSL2 con **Docker** corriendo y **Python 3.13 o más n
 ```bash
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && molecule test
 ```
+
+**Ubuntu 24.04 y WSL2 (su distribución por defecto):** ahí `python3` es 3.12 y `pip install` falla porque ansible-core 2.22.1 pide 3.13. Instalá antes Python 3.13 desde el PPA deadsnakes y usá `python3.13` en lugar de `python3`:
+
+```bash
+sudo add-apt-repository -y ppa:deadsnakes/ppa && sudo apt-get install -y python3.13 python3.13-venv
+python3.13 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && molecule test
+```
+
+El job `quickstart-ubuntu` del CI corre esa instalación en Ubuntu 24.04 en cada push.
 
 Otros comandos útiles con el entorno activado:
 
@@ -131,10 +143,15 @@ site/index.html            página del proyecto (en inglés)
 | ansible-galaxy | CLI para instalar roles y colecciones. | Instala las colecciones de `requirements.yml` (lo invoca Molecule y el job de lint). | Dependencias de Ansible con versión fija. |
 | ansible-lint 26.11.1 (incluye yamllint) | Linter de Ansible. | Revisa el rol y el escenario con el perfil `production`. | Detectar malas prácticas y errores antes de ejecutar. |
 | Python 3.13 y pip | Lenguaje en el que corren Ansible y Molecule, y su instalador de paquetes. | `pip install -r requirements.txt` instala las versiones fijadas. | Entorno reproducible en cualquier máquina. |
-| GitHub Actions | CI/CD integrado en GitHub. | Workflow `ci.yml` (lint → molecule) y `pages.yml` (publica la página). | Probar y publicar automáticamente en cada push. |
+| venv | Módulo de Python que crea entornos aislados. | `.venv` separa las versiones fijadas del Python del sistema. | No romper otros proyectos ni el Python del sistema. |
+| PPA deadsnakes | Repositorio de paquetes de Ubuntu con versiones de Python que la distribución no trae. | Da `python3.13` en Ubuntu 24.04 / WSL2 (job `quickstart-ubuntu` y guía de inicio rápido). | Usar un Python más nuevo sin compilarlo. |
+| GitHub Actions | CI/CD integrado en GitHub. | Workflow `ci.yml` (lint → molecule, más `quickstart-ubuntu`) y `pages.yml` (publica la página). | Probar y publicar automáticamente en cada push. |
 | actions/checkout, actions/setup-python, actions/upload-artifact | Acciones oficiales, fijadas por SHA. | Bajan el código, instalan Python 3.13 con caché de pip y suben el log de Molecule. | Pasos estándar del CI sin scripts propios. |
 | actions/configure-pages, upload-pages-artifact, deploy-pages | Acciones oficiales de GitHub Pages, fijadas por SHA. | Empaquetan `site/` y lo publican. | Publicar un sitio estático sin servidor. |
 | GitHub Pages | Hosting estático gratuito de GitHub. | Sirve la página del proyecto en inglés. | Mostrar el proyecto sin pagar hosting ni crear cuentas. |
+| HTML, CSS y JavaScript | Lenguajes del navegador: estructura, estilo y lógica. | `site/index.html` es un solo archivo sin frameworks: HTML para el contenido, CSS para el diseño y la animación del diagrama SVG (respeta `prefers-reduced-motion`), y un script corto que consulta el estado del CI. | Una página liviana que funciona en cualquier hosting estático. |
+| SVG | Formato de gráficos vectoriales dentro del HTML. | Dibuja el diagrama de etapas del pipeline en la portada. | Diagramas nítidos en cualquier pantalla sin imágenes aparte. |
+| API REST de GitHub | Interfaz HTTP pública de GitHub. | La página pide con `fetch` la última corrida de `ci.yml` en `main` (`/repos/.../actions/workflows/ci.yml/runs`, sin token) y muestra su resultado. | Mostrar el estado real del CI en vivo; si la API no responde, queda el badge. |
 | Mermaid | Lenguaje de diagramas en texto que GitHub dibuja. | El diagrama de este README. | Diagramas versionados junto al código. |
 | Git y GitHub | Control de versiones y alojamiento del repositorio. | Historial, badges y disparo del CI. | Trabajo colaborativo y trazabilidad. |
 
@@ -144,7 +161,7 @@ site/index.html            página del proyecto (en inglés)
 |---|---|
 | Infraestructura como código (IaC) | La configuración de nginx vive en una plantilla versionada y se aplica con Ansible; no hay pasos manuales. |
 | Configuración declarativa e idempotente | Las tareas describen el estado final (paquete presente, archivo con este contenido, servicio activo). Molecule corre el rol dos veces y falla si la segunda marca cambios. |
-| Pruebas de infraestructura (ciclo estilo TDD: converge → verify) | `verify.yml` expresa el comportamiento esperado (200 en `/healthz`, cabeceras, 405) y el CI lo comprueba en cada cambio. |
+| Pruebas automatizadas de infraestructura (converge → idempotence → verify) | `verify.yml` expresa el comportamiento esperado (200 en `/healthz`, cabeceras en 200, 404 y 405) y el CI lo comprueba en cada cambio. No es TDD: el rol y sus pruebas entraron en el mismo commit, la prueba no se escribió antes que el código. |
 | Shift-left / DevSecOps | El endurecimiento y su prueba están en el CI: una cabecera que falte o una versión expuesta rompe el build antes de llegar a un servidor. |
 | Hardening y defensa en profundidad | Varias capas chicas: sin versión, cabeceras, métodos limitados, timeouts, límite de cuerpo, sin listado de carpetas. |
 | Validar antes de aplicar | `validate: nginx -t -c %s`: una plantilla inválida nunca reemplaza la configuración que está funcionando. |
@@ -163,7 +180,8 @@ La primera corrida del CI pasó en verde, pero llegar a esa configuración tuvo 
 - **Molecule 26 ya no agrega `roles/` al roles path.** Lo vi en `provisioner/ansible.py`: sólo exporta `ANSIBLE_CONFIG`. Lo resolví con `ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles` en `molecule.yml`.
 - **El driver docker reemplaza el comando del contenedor por un `sleep`.** Así systemd no arranca y `service` falla. Lo resolví con `override_command: false`, `privileged`, `cgroupns_mode: host` y el volumen `/sys/fs/cgroup`.
 - **`nginx -t -c <temporal>` resuelve los `include` relativos contra la carpeta del temporal.** Para que la validación no falle, la plantilla usa rutas absolutas (`/etc/nginx/mime.types`, `/etc/nginx/modules-enabled/*.conf`).
-- **`add_header` dentro de un `location` borra los heredados**, y sin `always` no se manda en errores. Por eso las cabeceras van en el `server` con `always`, y `verify` comprueba que el 405 también las tenga.
+- **`add_header` dentro de un `location` borra los heredados**, y sin `always` no se manda en errores. Por eso las cabeceras van en el `server` con `always`, y `verify` comprueba que las respuestas 404 y 405 también tengan las cinco.
+- **Una revisión encontró que el README prometía más de lo que probaba:** `verify` sólo miraba dos cabeceras en el 405 y nunca probaba el 404, la portada presentaba la práctica como TDD sin que el historial lo respaldara, el diagrama era ilegible en celular y el inicio rápido fallaba en Ubuntu 24.04/WSL2. Agregué las pruebas que faltaban, saqué la etiqueta TDD, rehice el diagrama en vertical y sumé el job `quickstart-ubuntu`.
 - **ansible-core 2.22.1 exige Python 3.13 o más.** El CI fija Python 3.13.
 - **La primera corrida del workflow de Pages falló** porque se disparó con el push mientras el repo seguía privado y Pages no estaba habilitado (Pages gratis sólo funciona en repos públicos). Lo resolví publicando el repo después del CI en verde y de revisar el historial en busca de secretos, habilitando Pages con `build_type=workflow` y relanzando el deploy con `workflow_dispatch`.
 - **Queda una advertencia de Molecule:** `Missing roles requirements file`, porque el paso `dependency` también busca un archivo de roles y este proyecto sólo usa colecciones. No afecta la prueba.

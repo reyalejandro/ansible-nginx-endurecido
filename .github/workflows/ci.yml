@@ -47,3 +47,20 @@ jobs:
         with:
           name: molecule-log
           path: molecule.log
+
+  quickstart-ubuntu:
+    # Reproduce el inicio rápido documentado para Ubuntu 24.04 / WSL2, donde python3 es 3.12
+    # y ansible-core 2.22.1 necesita 3.13: instala python3.13 desde el PPA deadsnakes.
+    name: inicio rápido en Ubuntu 24.04 (python3.13 de deadsnakes)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Python de sistema (3.12 en Ubuntu 24.04)
+        run: /usr/bin/python3 --version
+      - name: Instalar python3.13 como indica el README
+        run: sudo add-apt-repository -y ppa:deadsnakes/ppa && sudo apt-get install -y python3.13 python3.13-venv
+      - name: Crear el entorno e instalar requirements.txt como indica el README
+        run: |
+          python3.13 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+          ansible --version && molecule --version && ansible-lint --version

@@ -44,8 +44,26 @@
         status_code: 405
       register: post
 
-    - name: El 405 también lleva las cabeceras de seguridad (add_header ... always)
+    - name: El 405 también lleva Server sin versión y las cinco cabeceras (add_header ... always)
       ansible.builtin.assert:
         that:
-          - post.x_frame_options == "DENY"
           - post.server == "nginx"
+          - post[item.key] is defined
+          - post[item.key] == item.value
+        fail_msg: "405: {{ item.key }} = {{ post[item.key] | default('ausente') }}"
+      loop: "{{ expected_headers | dict2items }}"
+
+    - name: GET a una ruta inexistente responde 404
+      ansible.builtin.uri:
+        url: http://localhost/no-existe
+        status_code: 404
+      register: missing
+
+    - name: El 404 también lleva Server sin versión y las cinco cabeceras
+      ansible.builtin.assert:
+        that:
+          - missing.server == "nginx"
+          - missing[item.key] is defined
+          - missing[item.key] == item.value
+        fail_msg: "404: {{ item.key }} = {{ missing[item.key] | default('ausente') }}"
+      loop: "{{ expected_headers | dict2items }}"
