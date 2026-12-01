@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardened nginx role</title>
+<meta name="description" content="Ansible role that installs hardened nginx, tested with Molecule in Docker on every push.">
+<style>
+  :root { --bg:#fbfbf9; --fg:#1d1f21; --muted:#5b6168; --line:#dcdcd6; --card:#ffffff; --accent:#0b7a53; --warn:#a15c00; --bad:#b3261e; --code:#f1f1ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141618; --fg:#e8e8e4; --muted:#9aa0a6; --line:#2d3135; --card:#1b1e21; --accent:#3ccf91; --warn:#f0a040; --bad:#ff6b5e; --code:#202427; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header, main, footer { max-width:960px; margin:0 auto; padding:0 16px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding-top:16px; gap:12px; flex-wrap:wrap; }
+  nav a { color:var(--fg); margin-left:16px; text-decoration:none; font-weight:600; }
+  nav a:first-child { margin-left:0; }
+  a { color:var(--accent); }
+  h1 { font-size:clamp(1.6rem,5vw,2.4rem); line-height:1.15; margin:32px 0 8px; }
+  h2 { margin-top:48px; border-top:1px solid var(--line); padding-top:24px; }
+  .lead { color:var(--muted); max-width:62ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin:16px 0; }
+  .status { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .dot { width:12px; height:12px; border-radius:50%; background:var(--muted); flex:none; }
+  .dot.success { background:var(--accent); } .dot.failure { background:var(--bad); } .dot.running { background:var(--warn); }
+  svg { width:100%; height:auto; display:block; }
+  .stage rect { fill:var(--card); stroke:var(--line); stroke-width:2; }
+  .stage text { fill:var(--fg); font:600 13px system-ui,sans-serif; }
+  .stage .sub { fill:var(--muted); font-weight:400; font-size:11px; }
+  .stage { animation:lit 9s infinite; }
+  .stage:nth-of-type(2){animation-delay:1.5s} .stage:nth-of-type(3){animation-delay:3s}
+  .stage:nth-of-type(4){animation-delay:4.5s} .stage:nth-of-type(5){animation-delay:6s} .stage:nth-of-type(6){animation-delay:7.5s}
+  @keyframes lit { 0%,16% { opacity:1; } 17%,100% { opacity:.45; } }
+  .flow { stroke:var(--accent); stroke-width:3; fill:none; stroke-dasharray:8 8; animation:dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-16; } }
+  @media (prefers-reduced-motion: reduce) { .stage, .flow { animation:none; opacity:1; } }
+  pre { background:var(--code); border-radius:8px; padding:12px; overflow-x:auto; font-size:13px; line-height:1.45; }
+  code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .table-wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:8px; border-bottom:1px solid var(--line); }
+  th { font-size:13px; color:var(--muted); }
+  .ok { color:var(--accent); font-weight:600; }
+  footer { color:var(--muted); font-size:14px; padding:32px 16px 48px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>ansible-nginx-endurecido</strong>
+  <nav><a href="#home">Home</a><a href="#about">About</a><a href="https://github.com/reyalejandro/ansible-nginx-endurecido">GitHub</a></nav>
+</header>
+
+<main>
+<section id="home">
+  <h1>Hardened nginx, installed by Ansible and tested on every push</h1>
+  <p class="lead">An Ansible role that installs nginx on Ubuntu 24.04 with security defaults and a <code>/healthz</code> endpoint. GitHub Actions lints it and runs Molecule, which boots a throwaway Docker container, applies the role twice and checks the result over HTTP.</p>
+
+  <div class="card status" aria-live="polite">
+    <span class="dot" id="dot"></span>
+    <div><strong>Latest CI run on <code>main</code>:</strong> <span id="ci">checking GitHub…</span></div>
+    <a href="https://github.com/reyalejandro/ansible-nginx-endurecido/actions/workflows/ci.yml"><img src="https://github.com/reyalejandro/ansible-nginx-endurecido/actions/workflows/ci.yml/badge.svg" alt="CI status badge"></a>
+  </div>
+
+  <div class="card">
+    <svg viewBox="0 0 900 150" role="img" aria-label="Pipeline: ansible-lint, create, converge, idempotence, verify, destroy">
+      <path class="flow" d="M130 75 H770"/>
+      <g class="stage"><rect x="10" y="40" width="120" height="70" rx="10"/><text x="70" y="70" text-anchor="middle">ansible-lint</text><text class="sub" x="70" y="90" text-anchor="middle">production profile</text></g>
+      <g class="stage"><rect x="160" y="40" width="120" height="70" rx="10"/><text x="220" y="70" text-anchor="middle">create</text><text class="sub" x="220" y="90" text-anchor="middle">Ubuntu 24.04 + systemd</text></g>
+      <g class="stage"><rect x="310" y="40" width="120" height="70" rx="10"/><text x="370" y="70" text-anchor="middle">converge</text><text class="sub" x="370" y="90" text-anchor="middle">apply the role</text></g>
+      <g class="stage"><rect x="460" y="40" width="120" height="70" rx="10"/><text x="520" y="70" text-anchor="middle">idempotence</text><text class="sub" x="520" y="90" text-anchor="middle">2nd run: changed=0</text></g>
+      <g class="stage"><rect x="610" y="40" width="120" height="70" rx="10"/><text x="670" y="70" text-anchor="middle">verify</text><text class="sub" x="670" y="90" text-anchor="middle">/healthz + headers</text></g>
+      <g class="stage"><rect x="760" y="40" width="120" height="70" rx="10"/><text x="820" y="70" text-anchor="middle">destroy</text><text class="sub" x="820" y="90" text-anchor="middle">remove container</text></g>
+    </svg>
+  </div>
+
+  <h3>Real output from CI run <a href="https://github.com/reyalejandro/ansible-nginx-endurecido/actions/runs/46748358281">#46748358281</a> (1 Dec 2026)</h3>
+  <p class="lead">Condensed excerpt of the Molecule log (one line per task, results as reported). Task names are in Spanish, as in the code. Full log: build artifact <code>molecule-log</code>.</p>
+<pre><code>INFO     default ➜ idempotence: Executing
+TASK [nginx_endurecido : Instalar nginx]                ok
+TASK [nginx_endurecido : Escribir nginx.conf endurecido (validado con nginx -t antes de reemplazar)]  ok
+TASK [nginx_endurecido : Asegurar que nginx esté iniciado y habilitado al arranque]  ok
+nginx-endurecido-ubuntu2404 : ok=4    <span class="ok">changed=0</span>    unreachable=0   failed=0
+INFO     default ➜ idempotence: Executed: Successful
+INFO     default ➜ verify: Executing
+TASK [La configuración activa pasa nginx -t]            ok
+TASK [GET /healthz responde 200]                        ok
+TASK [El cuerpo es "ok" y Server no expone la versión]  ok  "All assertions passed"
+TASK [Las cabeceras de seguridad están presentes con el valor esperado]
+  ok (item=x_content_type_options: nosniff)
+  ok (item=x_frame_options: DENY)
+  ok (item=referrer_policy: no-referrer)
+  ok (item=content_security_policy: default-src 'none'; frame-ancestors 'none')
+  ok (item=permissions_policy: camera=(), microphone=(), geolocation=())
+TASK [POST /healthz se rechaza con 405]                 ok
+TASK [El 405 también lleva las cabeceras de seguridad]  ok
+nginx-endurecido-ubuntu2404 : ok=6    changed=0    unreachable=0   failed=0
+INFO     default ➜ verify: Executed: <span class="ok">Successful</span></code></pre>
+</section>
+
+<section id="about">
+  <h2>About</h2>
+  <h3>What it is</h3>
+  <p>A fresh nginx install answers requests, but it advertises its version, sends no security headers, accepts any HTTP method and has no health endpoint for a load balancer. This role writes that setup down as code, applies it the same way on every server, and tests itself on every change. Portfolio project, December 2026.</p>
+
+  <h3>What the role does</h3>
+  <ol>
+    <li><strong>Installs nginx</strong> with <code>apt</code> (refreshes the package index only if it is older than one hour).</li>
+    <li><strong>Writes <code>/etc/nginx/nginx.conf</code></strong> from a Jinja2 template with <code>validate: nginx -t -c %s</code>, so an invalid template never replaces the working config.</li>
+    <li><strong>Notifies a handler</strong> that reloads nginx only when the file changed.</li>
+    <li><strong>Keeps nginx started and enabled</strong> at boot.</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <tr><th>Setting</th><th>Why</th></tr>
+    <tr><td><code>server_tokens off</code></td><td>The <code>Server</code> header says just <code>nginx</code>, no version to look up CVEs for.</td></tr>
+    <tr><td>5 security headers with <code>always</code></td><td><code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code>, <code>Content-Security-Policy</code>, <code>Permissions-Policy</code>, sent on every response including 404/405.</td></tr>
+    <tr><td>Only <code>GET</code>/<code>HEAD</code></td><td>Anything else gets <code>405</code>.</td></tr>
+    <tr><td>10–15 s timeouts, <code>client_max_body_size 1m</code></td><td>Limits slow clients (slowloris) and large uploads.</td></tr>
+    <tr><td><code>autoindex off</code></td><td>No directory listings.</td></tr>
+    <tr><td><code>location = /healthz</code></td><td>Plain-text <code>200 ok</code>, not logged, for load balancers and monitoring.</td></tr>
+  </table></div>
+
+  <h3>Architecture</h3>
+  <p><code>git push</code> → GitHub Actions job <strong>ansible-lint</strong> → job <strong>molecule test</strong>: <code>dependency → destroy → syntax → create → converge → idempotence → verify → destroy</code>. The test machine is <code>geerlingguy/docker-ubuntu2404-ansible</code> pinned by digest, booted with systemd. <code>verify.yml</code> uses <code>ansible.builtin.uri</code> inside the container. The full Molecule log is uploaded as a build artifact. This page is deployed by a separate workflow to GitHub Pages.</p>
+
+  <h3>Tools</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Tool</th><th>What it is</th><th>What it does here</th><th>What it is for</th></tr>
+    <tr><td>Ansible (ansible-core 2.22.1)</td><td>Agentless automation tool</td><td>Runs the role: package, template, service</td><td>Configure many servers the same way</td></tr>
+    <tr><td>Ansible role</td><td>Reusable bundle of tasks, defaults, handlers, templates, meta</td><td><code>roles/nginx_endurecido</code> holds all the hardening</td><td>Reuse the same setup across playbooks</td></tr>
+    <tr><td>Jinja2</td><td>Template engine used by Ansible</td><td>Renders <code>nginx.conf</code>, one <code>add_header</code> per header</td><td>One template, values per environment</td></tr>
+    <tr><td>Handlers</td><td>Tasks that run only when notified</td><td>Reload nginx only if the config changed</td><td>Avoid needless restarts</td></tr>
+    <tr><td>nginx</td><td>Web server and reverse proxy</td><td>The thing being installed and hardened</td><td>Serve sites, terminate TLS, balance traffic</td></tr>
+    <tr><td>systemd / apt</td><td>Linux service manager / Ubuntu package manager</td><td>Run and install nginx in the test container</td><td>Test with the real service tooling</td></tr>
+    <tr><td>Molecule 26.11.1</td><td>Testing framework for Ansible roles</td><td>Create, converge, idempotence, verify, destroy</td><td>Test automation before touching real servers</td></tr>
+    <tr><td>molecule-plugins[docker] 26.11.0 + Docker</td><td>Molecule driver and container engine</td><td>Boot a privileged Ubuntu 24.04 container with systemd</td><td>Fast, disposable test machines</td></tr>
+    <tr><td>community.docker 5.4.1, ansible.posix 2.2.2</td><td>Ansible collections</td><td>Used by the Molecule docker driver</td><td>Manage Docker from Ansible</td></tr>
+    <tr><td>ansible-lint 26.11.1</td><td>Linter for Ansible (includes yamllint)</td><td>Checks the role with the <code>production</code> profile</td><td>Catch bad practices before running</td></tr>
+    <tr><td>Python 3.13 + pip</td><td>Runtime and package installer</td><td>Install the pinned versions in <code>requirements.txt</code></td><td>Reproducible environment</td></tr>
+    <tr><td>GitHub Actions</td><td>CI/CD service</td><td><code>ci.yml</code> (lint, molecule) and <code>pages.yml</code></td><td>Test and publish on every push</td></tr>
+    <tr><td>GitHub Pages</td><td>Free static hosting</td><td>Serves this page</td><td>Show the project without a server</td></tr>
+  </table></div>
+
+  <h3>Methodologies and practices</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Practice</th><th>How it is applied</th></tr>
+    <tr><td>Infrastructure as Code</td><td>nginx config is a versioned template applied by Ansible, no manual steps.</td></tr>
+    <tr><td>Declarative, idempotent config</td><td>Tasks describe end state; Molecule fails if a second run reports changes.</td></tr>
+    <tr><td>Infrastructure testing (TDD-style converge → verify)</td><td><code>verify.yml</code> states the expected behaviour and CI checks it on every change.</td></tr>
+    <tr><td>Shift-left / DevSecOps</td><td>A missing header or exposed version breaks the build before reaching a server.</td></tr>
+    <tr><td>Hardening, defence in depth</td><td>Several small layers: no version, headers, method limit, timeouts, body limit, no autoindex.</td></tr>
+    <tr><td>Validate before apply</td><td><code>nginx -t</code> runs on the rendered file before it replaces the live one.</td></tr>
+    <tr><td>Health checks (SRE)</td><td><code>/healthz</code> gives load balancers a cheap liveness signal.</td></tr>
+    <tr><td>Ephemeral, pinned environments</td><td>New container per run, image pinned by digest, tools pinned by version, actions pinned by SHA.</td></tr>
+    <tr><td>Least privilege in CI</td><td><code>contents: read</code>; <code>pages: write</code> and <code>id-token: write</code> only in the deploy job.</td></tr>
+    <tr><td>Continuous integration, trunk-based</td><td>Single <code>main</code> branch; every push is linted and tested.</td></tr>
+    <tr><td>Docs as code</td><td>README and this page live in the repo and ship from the same pipeline.</td></tr>
+  </table></div>
+
+  <h3>Run it yourself</h3>
+  <p>Linux, macOS or WSL2 with Docker running and Python 3.13+. After cloning:</p>
+<pre><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; molecule test</code></pre>
+  <p>Source, full documentation (Spanish, with an English summary) and CI history: <a href="https://github.com/reyalejandro/ansible-nginx-endurecido">github.com/reyalejandro/ansible-nginx-endurecido</a>.</p>
+</section>
+</main>
+
+<footer>Alejandro Rey · MIT License · Built with plain HTML and CSS, no frameworks.</footer>
+
+<script>
+(async () => {
+  const out = document.getElementById('ci'), dot = document.getElementById('dot');
+  try {
+    const r = await fetch('https://api.github.com/repos/reyalejandro/ansible-nginx-endurecido/actions/workflows/ci.yml/runs?branch=main&per_page=1');
+    if (!r.ok) throw new Error(r.status);
+    const run = (await r.json()).workflow_runs[0];
+    if (!run) throw new Error('no runs');
+    const state = run.status === 'completed' ? run.conclusion : 'running';
+    dot.className = 'dot ' + (state === 'success' ? 'success' : state === 'running' ? 'running' : 'failure');
+    out.innerHTML = '';
+    const a = document.createElement('a');
+    a.href = run.html_url;
+    a.textContent = state + ' · ' + new Date(run.updated_at).toLocaleString('en-GB') + ' · ' + run.head_sha.slice(0, 7);
+    out.appendChild(a);
+  } catch (e) {
+    out.textContent = 'could not reach the GitHub API, see the badge.';
+  }
+})();
+</script>
+</body>
+</html>
