@@ -165,6 +165,7 @@ La primera corrida del CI pasó en verde, pero llegar a esa configuración tuvo 
 - **`nginx -t -c <temporal>` resuelve los `include` relativos contra la carpeta del temporal.** Para que la validación no falle, la plantilla usa rutas absolutas (`/etc/nginx/mime.types`, `/etc/nginx/modules-enabled/*.conf`).
 - **`add_header` dentro de un `location` borra los heredados**, y sin `always` no se manda en errores. Por eso las cabeceras van en el `server` con `always`, y `verify` comprueba que el 405 también las tenga.
 - **ansible-core 2.22.1 exige Python 3.13 o más.** El CI fija Python 3.13.
+- **La primera corrida del workflow de Pages falló** porque se disparó con el push mientras el repo seguía privado y Pages no estaba habilitado (Pages gratis sólo funciona en repos públicos). Lo resolví publicando el repo después del CI en verde y de revisar el historial en busca de secretos, habilitando Pages con `build_type=workflow` y relanzando el deploy con `workflow_dispatch`.
 - **Queda una advertencia de Molecule:** `Missing roles requirements file`, porque el paso `dependency` también busca un archivo de roles y este proyecto sólo usa colecciones. No afecta la prueba.
 
 ## Qué mejoraría
