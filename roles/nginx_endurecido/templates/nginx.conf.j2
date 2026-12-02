@@ -49,6 +49,11 @@ http {
             return 200 "ok\n";
         }
 
+        # Archivos y carpetas ocultos (.git, .env, .htpasswd) nunca se sirven, aunque queden bajo root.
+        location ~ /\. {
+            deny all;
+        }
+
         location / {
             try_files $uri $uri/ =404;
         }

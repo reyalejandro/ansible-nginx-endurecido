@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
     paths: ["site/**", ".github/workflows/pages.yml"]
+  # Se vuelve a publicar cada vez que termina el CI, con la evidencia de esa corrida.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,11 +20,32 @@ concurrency:
 
 jobs:
   build:
+    # Sólo corridas de push a main (no PRs de forks que se llamen "main").
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Evidencia de la última corrida del CI en main (site/evidence.json)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b main -e push -s completed -L 1 \
+                --json databaseId,conclusion,headSha,updatedAt,url --jq '.[0]')
+          id=$(jq -r .databaseId <<<"$run")
+          # Extracto: idempotencia y verify del log de Molecule, sin colores. Si no hay log, el final o un aviso.
+          if gh run download "$id" -R "$GITHUB_REPOSITORY" -n molecule-log -D "$RUNNER_TEMP"; then
+            sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/molecule.log" | sed -n '/idempotence: Executing/,/verify: Executed/p' \
+              | grep -E 'INFO|TASK \[|(ok|changed|failed|fatal|skipping): \[|ok=[0-9]' | sed 's/^ *│ //' > "$RUNNER_TEMP/excerpt.txt" || true
+            [ -s "$RUNNER_TEMP/excerpt.txt" ] || sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/molecule.log" | tail -n 40 > "$RUNNER_TEMP/excerpt.txt"
+          else
+            echo "This run has no Molecule log (the molecule job did not run)." > "$RUNNER_TEMP/excerpt.txt"
+          fi
+          jq --rawfile log "$RUNNER_TEMP/excerpt.txt" '. + {log: $log}' <<<"$run" > site/evidence.json
+          jq 'del(.log)' site/evidence.json
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
