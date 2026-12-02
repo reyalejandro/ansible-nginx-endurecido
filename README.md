@@ -5,7 +5,7 @@
 
 > **In English:** an Ansible role (`nginx_endurecido`) that installs nginx on Ubuntu 24.04 with hardening on by default: `server_tokens off`, five security headers on every response (errors included), only `GET`/`HEAD` allowed, short timeouts, hidden files (`.git`, `.env`) denied and a `/healthz` endpoint. The config template is validated with `nginx -t` before it replaces the live file, and changes trigger a reload through a handler. Every push runs `ansible-lint` (production profile) and `molecule test` in GitHub Actions: Molecule starts a disposable Docker container with systemd, applies the role, applies it again to prove idempotence, and verifies over HTTP `/healthz`, the headers, 404/405/413/403 responses and the live timeouts. When CI finishes, the Pages workflow publishes the real Molecule output of that run on the page. Live page: <https://reyalejandro.github.io/ansible-nginx-endurecido/>
 
-Proyecto de portfolio de diciembre de 2026. Respalda la experiencia con Ansible que figura en mi CV.
+Proyecto de portfolio. Respalda la experiencia con Ansible que figura en mi CV.
 
 Para reconstruirlo desde cero, paso a paso: [docs/paso-a-paso.md](docs/paso-a-paso.md).
 

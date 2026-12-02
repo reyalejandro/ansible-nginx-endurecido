@@ -132,19 +132,9 @@ En el primer commit la salida de Molecule de la página estaba pegada a mano; la
 - **Segunda revisión, con la prueba primero (`4b1cd64`)**: `verify` sumó `HEAD /healthz`, el `413` con un cuerpo de más de 1 MB, los timeouts en la configuración activa (`nginx -T`) y el `403` para un `.env` dejado bajo `root`. Esa corrida falló a propósito: `Status code was 200 and not [403]`, porque la plantilla servía el `.env`. En el mismo commit `requirements.txt` pasó a tener hashes (con `requirements.in`), el CI sumó `concurrency` y `--require-hashes`, y se quitó el job del inicio rápido porque instalaba Python desde un PPA de terceros y pip sin hashes.
 - **El arreglo (`02bfba0`)**: en la plantilla, `location ~ /\. { deny all; }`. El CI volvió a verde y Pages pasó a regenerarse con el log real de cada corrida.
 
-## 10. Errores del camino (de "Qué salió mal" del README)
+## 10. Errores del camino
 
-| Síntoma | Causa | Arreglo |
-|---|---|---|
-| No se puede probar en Windows | ansible-core no corre como controlador en Windows nativo y no había Docker local | GitHub Actions como entorno y leer el código fuente de las versiones fijadas |
-| Molecule no encuentra el rol | Molecule 26 ya no agrega `roles/` al roles path (sólo exporta `ANSIBLE_CONFIG`) | `ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles` en `molecule.yml` |
-| `service` falla en el contenedor | El driver docker reemplaza el comando por un `sleep` y systemd no arranca | `override_command: false`, `privileged`, `cgroupns_mode: host` y el volumen de cgroups |
-| `validate: nginx -t -c %s` falla | Los `include` relativos se resuelven contra la carpeta del archivo temporal | Rutas absolutas en la plantilla |
-| Faltan cabeceras en 404/405 | `add_header` dentro de un `location` borra los heredados y sin `always` no se manda en errores | Cabeceras en el `server` con `always`, y `verify` las comprueba en 404 y 405 |
-| `pip install` falla | ansible-core 2.22.1 exige Python 3.13 | El CI fija 3.13; en Ubuntu 24.04 hay que instalarlo aparte |
-| La primera corrida de Pages falló | Se disparó mientras el repo era privado y Pages no estaba habilitado | Publicar el repo después del CI en verde y de revisar el historial en busca de secretos, habilitar Pages con `build_type=workflow` y relanzar con `workflow_dispatch` |
-| El README prometía más de lo que se probaba | `verify` no cubría 404, HEAD, 413, timeouts ni archivos ocultos; la evidencia de la página era manual | Pruebas agregadas (paso 9) y `evidence.json` generado por el workflow |
-| `.env` servido con `200` | La plantilla no negaba archivos ocultos | `location ~ /\. { deny all; }` |
+Están en una sola fuente: [«Qué salió mal y cómo lo resolví» en el README](../README.md#qué-salió-mal-y-cómo-lo-resolví).
 
 ## Resultado
 
