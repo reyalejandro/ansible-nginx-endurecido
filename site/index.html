@@ -82,7 +82,7 @@
 <section id="about">
   <h2>About</h2>
   <h3>What it is</h3>
-  <p>A fresh nginx install answers requests, but it advertises its version, sends no security headers, accepts any HTTP method and has no health endpoint for a load balancer. This role writes that setup down as code, applies it the same way on every server, and tests itself on every change. Portfolio project, December 2026.</p>
+  <p>A fresh nginx install answers requests, but it advertises its version, sends no security headers, accepts any HTTP method and has no health endpoint for a load balancer. This role writes that setup down as code, applies it the same way on every server, and tests itself on every change. Portfolio project.</p>
 
   <h3>What the role does</h3>
   <ol>
@@ -165,7 +165,7 @@
     dot.className = 'dot ' + (e.conclusion === 'success' ? 'success' : 'failure');
     const a = document.createElement('a');
     if (String(e.url).startsWith('https://github.com/')) a.href = e.url;
-    a.textContent = e.conclusion + ' · run ' + e.databaseId + ' · ' + new Date(e.updatedAt).toLocaleString('en-GB') + ' · ' + String(e.headSha).slice(0, 7);
+    a.textContent = e.conclusion + ' · run ' + e.databaseId + ' · ' + String(e.headSha).slice(0, 7);
     out.replaceChildren(a);
     log.textContent = e.log;
   } catch (err) {
