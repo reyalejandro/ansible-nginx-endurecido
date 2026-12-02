@@ -11,10 +11,22 @@
       content_security_policy: "default-src 'none'; frame-ancestors 'none'"
       permissions_policy: "camera=(), microphone=(), geolocation=()"
   tasks:
-    - name: La configuración activa pasa nginx -t
-      ansible.builtin.command: nginx -t
+    - name: La configuración activa pasa nginx -T (prueba y vuelca la configuración)
+      ansible.builtin.command: nginx -T
       become: true
       changed_when: false
+      register: nginx_dump
+
+    - name: Timeouts cortos y límite de cuerpo están en la configuración activa
+      ansible.builtin.assert:
+        that: item in nginx_dump.stdout
+        fail_msg: "falta '{{ item }}' en nginx -T"
+      loop:
+        - "client_body_timeout 10s;"
+        - "client_header_timeout 10s;"
+        - "keepalive_timeout 15s;"
+        - "send_timeout 10s;"
+        - "client_max_body_size 1m;"
 
     - name: GET /healthz responde 200
       ansible.builtin.uri:
@@ -67,3 +79,32 @@
           - missing[item.key] == item.value
         fail_msg: "404: {{ item.key }} = {{ missing[item.key] | default('ausente') }}"
       loop: "{{ expected_headers | dict2items }}"
+
+    - name: HEAD /healthz responde 200
+      ansible.builtin.uri:
+        url: http://localhost/healthz
+        method: HEAD
+      register: head
+
+    - name: El HEAD también lleva Server sin versión
+      ansible.builtin.assert:
+        that: head.server == "nginx"
+        fail_msg: "HEAD: server={{ head.server | default('sin cabecera') }}"
+
+    - name: Un cuerpo de más de 1m se rechaza con 413 (client_max_body_size)
+      ansible.builtin.uri:
+        url: http://localhost/healthz
+        body: "{{ 'x' * 1048577 }}"
+        status_code: 413
+
+    - name: Dejar un archivo oculto bajo root, como un .env o .git olvidado
+      ansible.builtin.copy:
+        dest: /var/www/html/.env
+        content: "prueba=1\n"
+        mode: "0644"
+      become: true
+
+    - name: Los archivos ocultos no se sirven (403)
+      ansible.builtin.uri:
+        url: http://localhost/.env
+        status_code: 403
