@@ -7,6 +7,8 @@
 
 Proyecto de portfolio de diciembre de 2026. Respalda la experiencia con Ansible que figura en mi CV.
 
+Para reconstruirlo desde cero, paso a paso: [docs/paso-a-paso.md](docs/paso-a-paso.md).
+
 ## Qué resuelve
 
 Un nginx recién instalado responde bien, pero anuncia su versión, no manda cabeceras de seguridad, acepta cualquier método HTTP y no tiene un endpoint de salud para el balanceador. Hacerlo a mano en cada servidor es lento y se olvida algo. Este rol deja esa configuración escrita como código, la aplica igual en todos los servidores y la prueba sola en cada cambio, así que un error en la plantilla se detecta en el CI y no en producción.
@@ -119,6 +121,7 @@ requirements.yml           colecciones fijadas de Ansible
 .github/workflows/ci.yml   lint + molecule
 .github/workflows/pages.yml arma site/evidence.json con el log del CI y publica site/
 site/index.html            página del proyecto (en inglés)
+docs/paso-a-paso.md        cómo armar el proyecto de 0 a 100
 ```
 
 ## Herramientas y metodologías
