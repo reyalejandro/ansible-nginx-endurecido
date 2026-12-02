@@ -44,7 +44,19 @@ jobs:
               | grep -E 'INFO|TASK \[|(ok|changed|failed|fatal|skipping): \[|ok=[0-9]' | sed 's/^ *│ //' > "$RUNNER_TEMP/excerpt.txt" || true
             [ -s "$RUNNER_TEMP/excerpt.txt" ] || sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/molecule.log" | tail -n 40 > "$RUNNER_TEMP/excerpt.txt"
           else
-            echo "This run has no Molecule log (the molecule job did not run)." > "$RUNNER_TEMP/excerpt.txt"
+            # El artefacto vence: si la página ya publicó el log de esta misma corrida, se reusa.
+            prev=$(curl -fsS "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/evidence.json" || true)
+            expired=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
+                      --jq '[.artifacts[] | select(.name == "molecule-log") | .expired | tostring][0] // "none"')
+            if [ "$(jq -r .databaseId <<<"$prev" 2>/dev/null)" = "$id" ]; then
+              jq -r .log <<<"$prev" > "$RUNNER_TEMP/excerpt.txt"
+            elif [ "$expired" = true ]; then
+              echo "The Molecule log artifact of this run has expired; the run link still shows the job result." > "$RUNNER_TEMP/excerpt.txt"
+            elif [ "$expired" = none ]; then
+              echo "This run has no Molecule log (the molecule job did not run)." > "$RUNNER_TEMP/excerpt.txt"
+            else
+              echo "::error::molecule-log existe pero no se pudo bajar"; exit 1
+            fi
           fi
           jq --rawfile log "$RUNNER_TEMP/excerpt.txt" '. + {log: $log}' <<<"$run" > site/evidence.json
           jq 'del(.log)' site/evidence.json

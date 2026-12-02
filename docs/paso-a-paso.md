@@ -15,7 +15,7 @@ Los contenidos completos están en el repo; acá se explica qué hace cada archi
 | `uv` (opcional) | Sólo para regenerar `requirements.txt` con hashes. |
 | GitHub CLI `gh` (opcional) | Para mirar corridas del CI desde la terminal. |
 
-Nota honesta: el autor no pudo correr Ansible ni Docker en su equipo (Windows), así que todo se probó en GitHub Actions. Por eso conviene leer el código de las versiones fijadas antes de escribir la configuración (ver "Errores del camino").
+Nota honesta: el autor no pudo correr Ansible ni Docker en su equipo (Windows), así que todo se probó en GitHub Actions. Por eso conviene leer el código de las versiones fijadas antes de escribir la configuración (ver [«Qué salió mal y cómo lo resolví» en el README](../README.md#qué-salió-mal-y-cómo-lo-resolví)).
 
 ## 1. Dependencias de Python fijadas
 
@@ -55,7 +55,7 @@ Salida esperada: `community.docker:5.4.1 was installed successfully` y lo mismo 
 Se escribe en este orden porque cada archivo usa lo del anterior:
 
 1. **`defaults/main.yml`**: las variables con prefijo del rol (`nginx_endurecido_listen_port`, `_server_name`, `_root`, `_client_max_body_size` y el diccionario `_security_headers` con las cinco cabeceras). Van primero porque la plantilla las necesita.
-2. **`templates/nginx.conf.j2`**: el `nginx.conf` completo. `server_tokens off`, timeouts cortos, `client_max_body_size`, un `add_header ... always` por cada cabecera (un `for` de Jinja2 sobre el diccionario), sólo `GET`/`HEAD` (el resto `405`), `autoindex off` y `location = /healthz` que devuelve `200 ok`. Los `include` usan rutas absolutas (`/etc/nginx/mime.types`) por el motivo explicado en "Errores del camino".
+2. **`templates/nginx.conf.j2`**: el `nginx.conf` completo. `server_tokens off`, timeouts cortos, `client_max_body_size`, un `add_header ... always` por cada cabecera (un `for` de Jinja2 sobre el diccionario), sólo `GET`/`HEAD` (el resto `405`), `autoindex off` y `location = /healthz` que devuelve `200 ok`. Los `include` usan rutas absolutas (`/etc/nginx/mime.types`) porque `nginx -t -c <temporal>` resuelve los relativos contra la carpeta del temporal y la validación fallaría.
 3. **`handlers/main.yml`**: `Recargar nginx` con `ansible.builtin.service` y `state: reloaded` (recarga sin cortar conexiones).
 4. **`tasks/main.yml`**: tres tareas.
    - `ansible.builtin.apt` instala `nginx` con `cache_valid_time: 3600`, para que la segunda pasada no marque cambios por refrescar el índice.
@@ -118,7 +118,7 @@ Segundo commit (`ebc76dd`): `README.md` (qué resuelve, cómo funciona, qué pru
 
 1. **`site/index.html`**: un solo archivo, en inglés, sin frameworks. HTML para el contenido, CSS para el diseño y un diagrama SVG del pipeline animado con CSS (respeta `prefers-reduced-motion`), y un script corto que hace `fetch('evidence.json')` y muestra la salida de Molecule como texto. No muestra fechas ni horas de la corrida.
 2. **`pages.yml`**: se dispara con cambios en `site/`, cuando termina el CI en `main` (`workflow_run`) y a mano.
-   - Job `build` (permisos `contents: read` y `actions: read`): con `gh run list` busca la última corrida terminada del CI en `main`, baja su artefacto `molecule-log` con `gh run download`, quita los colores con `sed`, se queda con las etapas idempotence y verify y escribe `site/evidence.json` con `jq`. Después `actions/upload-pages-artifact` empaqueta `site/`.
+   - Job `build` (permisos `contents: read` y `actions: read`): con `gh run list` busca la última corrida terminada del CI en `main`, baja su artefacto `molecule-log` con `gh run download`, quita los colores con `sed`, se queda con las etapas idempotence y verify y escribe `site/evidence.json` con `jq`. Si el artefacto ya venció, reusa el log publicado de esa misma corrida o avisa que venció. Después `actions/upload-pages-artifact` empaqueta `site/`.
    - Job `deploy` (permisos `pages: write` e `id-token: write` sólo acá): `actions/deploy-pages`.
 3. Habilitar Pages: el repo tiene que ser público (Pages gratis sólo funciona así) y en Settings → Pages la fuente tiene que ser "GitHub Actions" (`build_type=workflow`).
 
