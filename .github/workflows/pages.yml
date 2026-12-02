@@ -29,12 +29,14 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Evidencia de la última corrida del CI en main (site/evidence.json)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           run=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b main -e push -s completed -L 1 \
-                --json databaseId,conclusion,headSha,updatedAt,url --jq '.[0]')
+                --json databaseId,conclusion,headSha,url --jq '.[0]')
           id=$(jq -r .databaseId <<<"$run")
           # Extracto: idempotencia y verify del log de Molecule, sin colores. Si no hay log, el final o un aviso.
           if gh run download "$id" -R "$GITHUB_REPOSITORY" -n molecule-log -D "$RUNNER_TEMP"; then
@@ -46,6 +48,11 @@ jobs:
           fi
           jq --rawfile log "$RUNNER_TEMP/excerpt.txt" '. + {log: $log}' <<<"$run" > site/evidence.json
           jq 'del(.log)' site/evidence.json
+      - name: evidence.json es público y no lleva fechas ni horas
+        run: |
+          if grep -qE '[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}:[0-9]{2}:[0-9]{2}' site/evidence.json; then
+            echo "::error::site/evidence.json contiene una fecha u hora"; exit 1
+          fi
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

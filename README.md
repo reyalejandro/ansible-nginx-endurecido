@@ -63,7 +63,8 @@ Variables (todas con prefijo del rol, en `defaults/main.yml`): `nginx_endurecido
    - `POST /healthz` devuelve `405` con `Server: nginx` y las cinco cabeceras con su valor;
    - `GET /no-existe` devuelve `404` con `Server: nginx` y las cinco cabeceras con su valor;
    - un cuerpo de más de 1 MB devuelve `413`;
-   - un `.env` dejado bajo `root` devuelve `403`.
+   - un `.env` dejado bajo `root` devuelve `403`;
+   - una carpeta sin `index` devuelve `403` sin listar su contenido (`autoindex off`).
 4. El log completo de Molecule se sube como artefacto `molecule-log` en cada corrida.
 5. **`pages.yml`** corre cuando termina el CI en `main` (y cuando cambia `site/`): busca con `gh` la última corrida terminada del CI, baja su `molecule-log`, extrae las etapas idempotence y verify a `site/evidence.json` y publica la página, que lo muestra como texto. La evidencia de la página es siempre la de la última corrida real, no un pegado a mano.
 
@@ -186,7 +187,7 @@ La primera corrida del CI pasó en verde, pero llegar a esa configuración tuvo 
 - **Una revisión encontró que el README prometía más de lo que probaba:** `verify` sólo miraba dos cabeceras en el 405 y nunca probaba el 404, la portada presentaba la práctica como TDD sin que el historial lo respaldara, el diagrama era ilegible en celular y el inicio rápido fallaba en Ubuntu 24.04/WSL2. Agregué las pruebas que faltaban, saqué la etiqueta TDD, rehice el diagrama en vertical y sumé un job que reproducía el inicio rápido en Ubuntu 24.04.
 - **ansible-core 2.22.1 exige Python 3.13 o más.** El CI fija Python 3.13.
 - **La primera corrida del workflow de Pages falló** porque se disparó con el push mientras el repo seguía privado y Pages no estaba habilitado (Pages gratis sólo funciona en repos públicos). Lo resolví publicando el repo después del CI en verde y de revisar el historial en busca de secretos, habilitando Pages con `build_type=workflow` y relanzando el deploy con `workflow_dispatch`.
-- **Una segunda revisión encontró más huecos:** la salida de Molecule de la página estaba pegada a mano, el estado se leía de la API de GitHub sin token (con límite por IP), la plantilla servía archivos ocultos como `.env`, `verify` no probaba `HEAD`, timeouts ni el límite de cuerpo, y el job de inicio rápido instalaba desde un PPA de terceros y pip sin hashes. Ahora la página se regenera con el log real de cada corrida, `verify` prueba todo lo que promete este README (la prueba de archivos ocultos se subió primero y falló), `requirements.txt` lleva hashes y el job del PPA se quitó.
+- **Una segunda revisión encontró más huecos:** la salida de Molecule de la página estaba pegada a mano, el estado se leía de la API de GitHub sin token (con límite por IP), la plantilla servía archivos ocultos como `.env`, `verify` no probaba `HEAD`, timeouts ni el límite de cuerpo, y el job de inicio rápido instalaba desde un PPA de terceros y pip sin hashes. Ahora la página se regenera con el log real de cada corrida, `verify` prueba las respuestas HTTP y la configuración que promete este README (la recarga por el handler no tiene una prueba propia; la prueba de archivos ocultos se subió primero y falló), `requirements.txt` lleva hashes y el job del PPA se quitó.
 - **Queda una advertencia de Molecule:** `Missing roles requirements file`, porque el paso `dependency` también busca un archivo de roles y este proyecto sólo usa colecciones. No afecta la prueba.
 
 ## Qué mejoraría

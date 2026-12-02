@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hardened nginx role</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b7a53'/%3E%3C/svg%3E">
 <meta name="description" content="Ansible role that installs hardened nginx, tested with Molecule in Docker on every push.">
 <style>
   :root { --bg:#fbfbf9; --fg:#1d1f21; --muted:#5b6168; --line:#dcdcd6; --card:#ffffff; --accent:#0b7a53; --warn:#a15c00; --bad:#b3261e; --code:#f1f1ec; }
@@ -24,16 +25,16 @@
   .dot.success { background:var(--accent); } .dot.failure { background:var(--bad); }
   svg { width:100%; height:auto; display:block; }
   .pipeline { max-width:340px; margin:0 auto; }
-  .stage rect { fill:var(--card); stroke:var(--line); stroke-width:2; }
+  .stage rect { fill:var(--card); stroke:var(--line); stroke-width:2; animation:lit 9s infinite; }
   .stage text { fill:var(--fg); font:600 16px system-ui,sans-serif; }
   .stage .sub { fill:var(--muted); font-weight:400; font-size:13px; }
-  .stage { animation:lit 9s infinite; }
-  .stage:nth-of-type(2){animation-delay:1.5s} .stage:nth-of-type(3){animation-delay:3s}
-  .stage:nth-of-type(4){animation-delay:4.5s} .stage:nth-of-type(5){animation-delay:6s} .stage:nth-of-type(6){animation-delay:7.5s}
-  @keyframes lit { 0%,16% { opacity:1; } 17%,100% { opacity:.45; } }
+  .stage:nth-of-type(2) rect{animation-delay:1.5s} .stage:nth-of-type(3) rect{animation-delay:3s}
+  .stage:nth-of-type(4) rect{animation-delay:4.5s} .stage:nth-of-type(5) rect{animation-delay:6s} .stage:nth-of-type(6) rect{animation-delay:7.5s}
+  /* La etapa activa se marca con el borde; el texto nunca pierde contraste. */
+  @keyframes lit { 0%,16% { stroke:var(--accent); stroke-width:3; } 17%,100% { stroke:var(--line); stroke-width:2; } }
   .flow { stroke:var(--accent); stroke-width:3; fill:none; stroke-dasharray:8 8; animation:dash 1.2s linear infinite; }
   @keyframes dash { to { stroke-dashoffset:-16; } }
-  @media (prefers-reduced-motion: reduce) { .stage, .flow { animation:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .stage rect, .flow { animation:none; } }
   pre { background:var(--code); border-radius:8px; padding:12px; overflow-x:auto; font-size:13px; line-height:1.45; }
   code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
   .table-wrap { overflow-x:auto; }
@@ -76,7 +77,7 @@
 
   <h2>Real output from that CI run</h2>
   <p class="lead">Excerpt of the Molecule log (idempotence and verify stages) from the run above. The Pages workflow downloads it from the run's <code>molecule-log</code> artifact and republishes this page every time CI finishes on <code>main</code>. Task names are in Spanish, as in the code.</p>
-<pre tabindex="0" aria-label="Molecule log excerpt"><code id="log">loading…</code></pre>
+<pre tabindex="0" role="region" aria-label="Molecule log excerpt" lang="es"><code id="log">loading…</code></pre>
 </section>
 
 <section id="about">
@@ -91,7 +92,7 @@
     <li><strong>Notifies a handler</strong> that reloads nginx only when the file changed.</li>
     <li><strong>Keeps nginx started and enabled</strong> at boot.</li>
   </ol>
-  <div class="table-wrap" tabindex="0"><table>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Hardening settings"><table>
     <caption>Hardening settings</caption>
     <tr><th>Setting</th><th>Why</th></tr>
     <tr><td><code>server_tokens off</code></td><td>The <code>Server</code> header says just <code>nginx</code>, no version to look up CVEs for.</td></tr>
@@ -104,10 +105,10 @@
   </table></div>
 
   <h3>Architecture</h3>
-  <p><code>git push</code> → GitHub Actions job <strong>ansible-lint</strong> → job <strong>molecule test</strong>: <code>dependency → destroy → syntax → create → converge → idempotence → verify → destroy</code>. The test machine is <code>geerlingguy/docker-ubuntu2404-ansible</code> pinned by digest, booted with systemd. <code>verify.yml</code> checks over HTTP inside the container: <code>200</code> on <code>/healthz</code> for <code>GET</code> and <code>HEAD</code>, the five headers and a versionless <code>Server</code> on 200, 404 and 405, <code>413</code> for a body over 1&nbsp;MB, <code>403</code> for a hidden file, and the timeouts in the live config (<code>nginx -T</code>). The full Molecule log is uploaded as a build artifact. When CI finishes, the Pages workflow builds <code>evidence.json</code> from that run and deploys this page.</p>
+  <p><code>git push</code> → GitHub Actions job <strong>ansible-lint</strong> → job <strong>molecule test</strong>: <code>dependency → destroy → syntax → create → converge → idempotence → verify → destroy</code>. The test machine is <code>geerlingguy/docker-ubuntu2404-ansible</code> pinned by digest, booted with systemd. <code>verify.yml</code> checks over HTTP inside the container: <code>200</code> on <code>/healthz</code> for <code>GET</code> and <code>HEAD</code>, the five headers and a versionless <code>Server</code> on 200, 404 and 405, <code>413</code> for a body over 1&nbsp;MB, <code>403</code> for a hidden file and for a directory without an index (no listing), and the timeouts in the live config (<code>nginx -T</code>). The full Molecule log is uploaded as a build artifact. When CI finishes, the Pages workflow builds <code>evidence.json</code> from that run and deploys this page.</p>
 
   <h3>Tools</h3>
-  <div class="table-wrap" tabindex="0"><table>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tools used in this project"><table>
     <caption>Tools used in this project</caption>
     <tr><th>Tool</th><th>What it is</th><th>What it does here</th><th>What it is for</th></tr>
     <tr><td>Ansible (ansible-core 2.22.1)</td><td>Agentless automation tool</td><td>Runs the role: package, template, service</td><td>Configure many servers the same way</td></tr>
@@ -129,12 +130,12 @@
   </table></div>
 
   <h3>Methodologies and practices</h3>
-  <div class="table-wrap" tabindex="0"><table>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Practices and how they are applied"><table>
     <caption>Practices and how they are applied</caption>
     <tr><th>Practice</th><th>How it is applied</th></tr>
     <tr><td>Infrastructure as Code</td><td>nginx config is a versioned template applied by Ansible, no manual steps.</td></tr>
     <tr><td>Declarative, idempotent config</td><td>Tasks describe end state; Molecule fails if a second run reports changes.</td></tr>
-    <tr><td>Automated infrastructure testing (converge → idempotence → verify)</td><td><code>verify.yml</code> states the expected behaviour (200, 404, 405, 413 and 403 responses, headers, timeouts) and CI checks it on every change. Not TDD: the role and its tests landed in the same commit.</td></tr>
+    <tr><td>Automated infrastructure testing (converge → idempotence → verify)</td><td><code>verify.yml</code> states the expected behaviour (200, 404, 405, 413 and 403 responses, headers, timeouts, no directory listing) and CI checks it on every change. Not TDD: the role and its tests landed in the same commit.</td></tr>
     <tr><td>Shift-left / DevSecOps</td><td>A missing header or exposed version breaks the build before reaching a server.</td></tr>
     <tr><td>Hardening, defence in depth</td><td>Several small layers: no version, headers, method limit, timeouts, body limit, no autoindex, no hidden files.</td></tr>
     <tr><td>Validate before apply</td><td><code>nginx -t</code> runs on the rendered file before it replaces the live one.</td></tr>
@@ -147,7 +148,7 @@
 
   <h3>Run it yourself</h3>
   <p>Linux, macOS or WSL2 with Docker running and Python 3.13+. After cloning:</p>
-<pre tabindex="0"><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; molecule test</code></pre>
+<pre tabindex="0" role="region" aria-label="Quick start command"><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -r requirements.txt &amp;&amp; molecule test</code></pre>
   <p>CI runs exactly <code>pip install -r requirements.txt</code> and <code>molecule test</code> on Python 3.13. On Ubuntu 24.04 and WSL2's default distro <code>python3</code> is 3.12, which ansible-core 2.22.1 rejects: install Python 3.13 first (for example from the deadsnakes PPA) and use <code>python3.13</code> in the command.</p>
   <p>Source, full documentation (Spanish, with an English summary) and CI history: <a href="https://github.com/reyalejandro/ansible-nginx-endurecido">github.com/reyalejandro/ansible-nginx-endurecido</a>.</p>
 </section>

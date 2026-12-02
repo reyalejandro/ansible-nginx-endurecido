@@ -104,6 +104,33 @@
         mode: "0644"
       become: true
 
+    - name: Crear una carpeta sin index bajo root
+      ansible.builtin.file:
+        path: /var/www/html/sin-index
+        state: directory
+        mode: "0755"
+      become: true
+
+    - name: Dejar un archivo en la carpeta sin index
+      ansible.builtin.copy:
+        dest: /var/www/html/sin-index/a.txt
+        content: "a
+"
+        mode: "0644"
+      become: true
+
+    - name: Una carpeta sin index no se lista (autoindex off -> 403)
+      ansible.builtin.uri:
+        url: http://localhost/sin-index/
+        status_code: 403
+        return_content: true
+      register: dir_listing
+
+    - name: El 403 no trae el listado de la carpeta
+      ansible.builtin.assert:
+        that: "'a.txt' not in dir_listing.content"
+        fail_msg: "la carpeta se listó: {{ dir_listing.content }}"
+
     - name: Los archivos ocultos no se sirven (403)
       ansible.builtin.uri:
         url: http://localhost/.env
